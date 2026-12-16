@@ -108,6 +108,27 @@ tripleDesExternalAuthenticate = async function (keyID,key) {
 	}
 
 
+// 非接触式CPU卡指令交互（HEX形式接口），D8-U 上只有 Hex 版本能正常透传 APDU
+commandLinkHex = async function (icdev, slen, sendbuffer, timeout) {
+    var result = new Array();
+    var inStr = '{"func":"dc_pro_commandlink_hex","in":["' + icdev.toString() + '","' + slen.toString() + '","' + sendbuffer + '","' + timeout.toString() + '","64"]}';
+    var outStr = await callDcrf32(inStr, timeout * 250 + 10000);
+    if (typeof (outStr) === 'undefined') {
+        return result;
+    }
+    try {
+        var obj = JSON.parse(outStr);
+    } catch (error) {
+        return result;
+    }
+    result[0] = parseInt(obj.result);
+    if (result[0] === 0) {
+        result[1] = parseInt(obj.out[0]);
+        result[2] = obj.out[1];
+    }
+    return result;
+}
+
 sendCommand = async function (command,handle) {
     var resp = { code: -1, msg: "", data: "" };
     var respMsg = "";
@@ -134,7 +155,12 @@ sendCommand = async function (command,handle) {
     result[2] 返回的数据
     */
     respMsg = respMsg + ">>request:" + sdata + "\r\n";
-    result = await dc_pro_commandlinkInt(handle, sdata.length / 2, sdata, 20);
+    // D8-U 上 Hex 接口 timeout 超过 10 会失败，按 SDK 建议值传 7
+    result = await commandLinkHex(handle, sdata.length / 2, sdata, 7);
+    if (result[0] !== 0) {
+        // 兼容旧款 D8：Hex 接口失败时回退到原接口
+        result = await dc_pro_commandlinkInt(handle, sdata.length / 2, sdata, 20);
+    }
     if (result[0] !== 0) {
         respMsg = respMsg + "<<error:" + result[0] + "\r\n";
       //  await dc_exit(handle);
