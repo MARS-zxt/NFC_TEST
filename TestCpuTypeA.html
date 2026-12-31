@@ -172,14 +172,14 @@
             <td style="width:15%"><input id="f08_meterStatus" class="data-input" value="00000000" maxlength="8" placeholder="8位hex"></td>
             <td style="width:10%;text-align:right"><span class="data-label-sm">阀门状态(4B):</span></td>
             <td style="width:15%"><input id="f08_maskStatus" class="data-input" value="00000000" maxlength="8" placeholder="8位hex"></td>
-            <td style="width:10%;text-align:right"><span class="data-label-sm">累计气量(4B):</span></td>
+            <td style="width:10%;text-align:right"><span class="data-label-sm">累计气量(4B,0.001m³):</span></td>
             <td style="width:15%"><input id="f08_totalGas" class="data-input" value="0" placeholder="十进制"></td>
-            <td style="width:10%;text-align:right"><span class="data-label-sm">信用额度(4B):</span></td>
+            <td style="width:10%;text-align:right"><span class="data-label-sm">信用额度(4B,0.001m³):</span></td>
             <td style="width:15%"><input id="f08_creditLimit" class="data-input" value="0" placeholder="十进制"></td>
         </tr>
         <tr>
-            <td style="width:10%;text-align:right"><span class="data-label-sm">余额(4B):</span></td>
-            <td style="width:15%"><input id="f08_balance" class="data-input" value="0" placeholder="十进制"></td>
+            <td style="width:10%;text-align:right"><span class="data-label-sm">余额(4B,0.001m³):</span></td>
+            <td style="width:15%"><input id="f08_balance" class="data-input" value="0" placeholder="十进制，可为负"></td>
             <td style="width:10%;text-align:right"><span class="data-label-sm">主电电压(2B):</span></td>
             <td style="width:15%"><input id="f08_mainVoltage" class="data-input" value="0" placeholder="十进制"></td>
             <td colspan="4"></td>
@@ -849,7 +849,8 @@
     // ===== 测试数据写入辅助函数 =====
     function decToHex4(val) {
         var n = parseInt(val) || 0;
-        return ("0000000" + n.toString(16)).slice(-8);
+        // >>> 0 将负数转为32位补码（如 -1 -> FFFFFFFF），正数行为不变
+        return ("0000000" + (n >>> 0).toString(16)).slice(-8);
     }
     function decToHex2(val) {
         var n = parseInt(val) || 0;

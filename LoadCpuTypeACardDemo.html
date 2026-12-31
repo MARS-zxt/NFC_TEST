@@ -1284,6 +1284,25 @@ ReadTypeACPUCard = async function () {
                 second.toString().padStart(2, "0");
         }
 
+        // 32位十六进制转有符号整数（二进制补码）
+        hexToInt32 = function (hexStr) {
+            var v = parseInt(hexStr, 16);
+            if (v >= 0x80000000) {
+                v -= 0x100000000;
+            }
+            return v;
+        }
+
+        // 卡内气量字段单位为 0.001m³，转换为 m³ 并保留3位小数
+        hexToGasM3 = function (hexStr) {
+            return (parseInt(hexStr, 16) / 1000).toFixed(3);
+        }
+
+        // 余额为有符号数，单位为 0.001m³
+        hexToSignedGasM3 = function (hexStr) {
+            return (hexToInt32(hexStr) / 1000).toFixed(3);
+        }
+
         // 解析日冻结文件(前4字节为起始日期+冻结天数，后续每4字节为单日冻结量)
         parseDailyFreezeFile = function (rawHex) {
             var header = {
@@ -1536,11 +1555,11 @@ ReadTypeACPUCard = async function () {
 
             var mask_status = parseInt(r.data.slice(32, 40), 16);
 
-            document.getElementById("totalGas").textContent = parseInt(r.data.slice(40, 48), 16);
+            document.getElementById("totalGas").textContent = hexToGasM3(r.data.slice(40, 48));
 
-            document.getElementById("creditLimit").textContent = parseInt(r.data.slice(48, 56), 16);
+            document.getElementById("creditLimit").textContent = hexToGasM3(r.data.slice(48, 56));
 
-            document.getElementById("balance").textContent = parseInt(r.data.slice(56, 64), 16);
+            document.getElementById("balance").textContent = hexToSignedGasM3(r.data.slice(56, 64));
 
             document.getElementById("mainVoltage").textContent = parseInt(r.data.slice(64, 68), 16);
 
